@@ -166,14 +166,25 @@ function showHotPage(p) {
 // 몰리는 곳은 빽빽하게 떨리는 빨간 점, 대신 갈 곳은 듬성하게 숨 쉬는 파란 점
 // 짝이 없는 날: 한 줄로 이유를 말함 (빈 칸만 남지 않게, 2026-11-24)
 // "사람 몰리는 날 보기" 버튼은 뺌 ("굳이 없어도 된다고 본다", 2026-11-26)
-function boardEmptyHtml(all) {
+function boardEmptyHtml(all, dateValue) {
   if (!all.some((i) => i.crowd.level)) return `<p class="board-empty">이날은 혼잡 예측이 없는 날</p>`;
   const busy = all.filter((i) => i.crowd.level === 3 && i.pop.percentile >= POPULAR_MID).map((i) => shortName(i.place.name));
   const line = busy.length
     ? `${escapeHtml(busy.slice(0, 3).join(" · "))} 이날 사람 많음<br>같은 취향에 사람 적은 곳은 이날 없음`
     // 넓은 화면 한 줄 "11월 26일의 속초는…" · 폰 두 줄 "11월 26일, / 속초는…" (한 줄이면 중간에서 잘려 보여서)
     : `<span class="board-date">${formatYmd(toYmd(state.date))}</span><span class="calm-wide">의 </span><span class="calm-narrow">,<br></span>속초는 어디든 한적해요!`;
-  return `<div class="board-calm"><p class="board-empty">${line}</p></div>`;
+  // 문장 한 줄만 있으면 첫 화면이 비어 보여서 그날 가기 좋은 숨은 명소를 옆에 같이 놓음 (2026-12-23)
+  const picks = calmPicks(all);
+  const cards = picks.map((i) => placeCardHtml(i, dateValue)).join("");
+  return `<div class="calm stagger" style="--n:${picks.length}"><div class="board-calm"><p class="board-empty">${line}</p></div>${cards}</div>`;
+}
+
+// 짝이 없는 날 문장 옆에 놓을 숨은 명소 3곳: 예측이 있고 소개가 있는 곳만, 한적한 순으로, 취향이 겹치지 않게
+function calmPicks(all) {
+  const list = homeGems(all).filter((i) => i.crowd.level && i.place.description).sort((a, b) => a.crowd.rate - b.crowd.rate);
+  const seen = new Set();
+  const fresh = list.filter((i) => !seen.has(i.place.tags[0]) && seen.add(i.place.tags[0]));
+  return [...fresh, ...list.filter((i) => !fresh.includes(i))].slice(0, 3);
 }
 
 function boardHtml(all, dateValue) {
@@ -195,7 +206,7 @@ function boardHtml(all, dateValue) {
             <span class="swap-tags"><span class="tag-text">${escapeHtml(alt.place.tags.map(tagShort).join(" · "))}</span>${alt.gem ? gemBadgeHtml() : ""}${crowdBadgeHtml(alt.crowd)}</span>
           </a>
         </li>`).join("")}</ol>`
-    : boardEmptyHtml(all);
+    : boardEmptyHtml(all, dateValue);
   return `
     <section class="board" aria-labelledby="board-title">
       <div class="section-head reveal">
@@ -243,7 +254,7 @@ function gemsHtml(all, dateValue, shown = new Set()) {
           <span class="feature-bottom"><strong>${escapeHtml(feature.place.name)}</strong><span>${escapeHtml(placeSummary(feature.place))}</span></span>
           <span class="feature-facts">${facts}</span>
         </a>
-        ${cards.length ? `<div class="bento-cards">${cards.map((i) => placeCardHtml(i, dateValue)).join("")}</div>` : ""}
+        ${cards.length ? `<div class="bento-cards" style="--n:${Math.min(4, cards.length)}">${cards.map((i) => placeCardHtml(i, dateValue)).join("")}</div>` : ""}
       </div>
       <button type="button" class="more-link" data-all-gems>숨은 명소 다 보기</button>
     </section>`;
@@ -299,7 +310,8 @@ function renderHome() {
   const byId = new Map(all.map((item) => [item.place.id, item]));
   const dateValue = toDateInput(state.date);
   // 순서: 핵심(사람 많으면 여기로) → 요즘 뜨는 맛집 → 숨은 명소 → 취향별
-  const alts = new Set(crowdBoard(all, 4, state.date).map((r) => r.alt.place.id));
+  const pairs = crowdBoard(all, 4, state.date);
+  const alts = new Set((pairs.length ? pairs.map((r) => r.alt) : calmPicks(all)).map((i) => i.place.id));
   const gemsPart = gemsHtml(all, dateValue, alts);
   state.shownOnHome = new Set([...alts, ...[...gemsPart.matchAll(/place\.html\?id=([^&"]+)/g)].map((m) => decodeURIComponent(m[1]))]);
   els.home.innerHTML = boardHtml(all, dateValue) + hotHtml(byId, dateValue) + gemsPart + tasteHtml(dateValue);

@@ -131,16 +131,16 @@ test("MCP 서버: 가게 이름 검색 (문장처럼 물어도 찾는다)", asyn
     call(2, "search_places", { query: "청초수물회 본점" }),
     call(3, "search_places", { query: "속초 물회 맛집" }),
     call(4, "search_places", { query: "찹쌀떡" }), // 이름에는 없고 메뉴에만 있는 말
-    call(5, "search_places", { query: "송도물회" }), // 지점이 여러 개여도 똑같은 이름이 맨 앞
+    call(5, "search_places", { query: "만석닭강정" }), // 지점이 여러 개면 지점을 모두 찾음
     call(6, "search_places", { query: "청초수믈회" }), // 오타
     call(7, "get_crowd", { place: "청초수물회 본점" }),
   ]);
   const names = (id) => body(a.get(id)).places.map((p) => p.name);
   assert.strictEqual(names(1)[0], "청초수물회 속초본점");
   assert.strictEqual(names(2)[0], "청초수물회 속초본점");
-  assert.ok(names(3).length >= 3 && names(3).every((n) => n.includes("물회")));
+  assert.ok(names(3).length >= 3 && names(3).slice(0, 3).every((n) => n.includes("물회"))); // 이름에 든 곳이 먼저, 메뉴에만 있는 횟집은 뒤
   assert.strictEqual(names(4)[0], "육구방앗간");
-  assert.deepStrictEqual(names(5).slice(0, 2), ["송도물회", "송도물회 2호점"]);
+  assert.ok(names(5).includes("만석닭강정 본점") && names(5).filter((n) => n.startsWith("만석닭강정")).length >= 3);
   const typo = body(a.get(6));
   assert.strictEqual(typo.count, 0);
   assert.ok(typo.note.includes("청초수물회 속초본점")); // 비슷한 이름을 알려줌

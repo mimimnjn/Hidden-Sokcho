@@ -94,7 +94,7 @@ a:hover { color: var(--signal); }
 /* 글자가 읽히는 만큼만 위아래를 살짝 덮음 (62%로 덮었더니 바다가 검은 덩어리였음, 2026-11-24) */
 .scene-sea::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(14, 23, 38, 0.42) 0%, rgba(14, 23, 38, 0.12) 34%, rgba(14, 23, 38, 0.04) 62%, rgba(14, 23, 38, 0.3) 100%);
+  background: linear-gradient(180deg, rgba(14, 23, 38, 0.42) 0%, rgba(14, 23, 38, 0.2) 34%, rgba(14, 23, 38, 0.24) 62%, rgba(14, 23, 38, 0.34) 100%);
 }
 
 /* ── 첫 화면 장면: 왼쪽 제목, 오른쪽 대화 바. 아래 꼬리(--tail)는 대신 갈 곳 카드가 걸쳐 올라오는 수평선 자리 ── */
@@ -127,6 +127,7 @@ a:hover { color: var(--signal); }
 .stat-label { display: flex; flex-direction: column; gap: 0; line-height: 1.35; }
 .stat-label strong { font-size: 15px; }
 .stat-label span { font-size: 13px; color: var(--on-sea); }
+.stat-label { text-shadow: 0 1px 10px rgba(8, 20, 60, 0.6); }
 
 /* 대화 바: 흰 카드 하나. 처음엔 입력 줄만, 첫 질문 뒤에는 그 위로 대화가 펼쳐짐 */
 .chat {
@@ -283,11 +284,18 @@ a:hover { color: var(--signal); }
 .swap-tags .tag-text { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-right: 2px; }
 /* 사람 몰리는 짝이 없는 날: 한 줄 + 가장 가까운 사람 몰리는 날로 가는 버튼 (빈 칸만 남지 않게, 2026-11-24) */
 .board-empty { margin: 0; color: var(--ink-2); font-size: 18px; }
+.calm { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) repeat(var(--n, 3), minmax(0, 1fr)); }
+.calm .card { background: var(--paper); }
 .board-calm {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px;
-  max-width: 860px; padding: 26px 28px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-card);
+  display: flex; align-items: center;
+  padding: 26px 28px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-card);
 }
-.board-calm .board-empty { color: var(--ink); font-weight: 700; line-height: 1.5; }
+.board-calm .board-empty { color: var(--ink); font-size: 24px; font-weight: 800; line-height: 1.4; text-wrap: balance; }
+@media (max-width: 1000px) {
+  .calm { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+  .calm .board-calm { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) { .calm { grid-template-columns: 1fr; } }
 /* 날짜만 군청으로 (하늘색은 밝은 바탕에서 안 읽혀서 군청, 2026-11-26) */
 .board-date { color: var(--hull); }
 .calm-narrow { display: none; }
@@ -295,7 +303,7 @@ a:hover { color: var(--signal); }
 /* ── 요즘 핫한 SNS 바이럴 맛집 ── */
 .hot-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; align-content: start; }
 @media (max-width: 1200px) { .hot-list { grid-template-columns: 1fr; } }
-.hot-list .row > a { grid-template-columns: 32px minmax(0, 1fr) 72px auto; }
+.hot-list .row > a { grid-template-columns: 28px minmax(0, 1fr) 52px auto; gap: 14px; }
 /* 게시물 수를 막대로: 1위 대비 길이. 숫자만 있을 때보다 차이가 한눈에 보임 */
 .hot-bar { height: 6px; border-radius: 999px; background: var(--foam-2); position: relative; overflow: hidden; }
 .hot-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: inherit; background: var(--hull); transform-origin: left; transform: scaleX(0); transition: transform 0.9s var(--ease) 0.2s; }
@@ -340,7 +348,13 @@ html:not(.motion) .hot-bar::after { transform: none; }
 /* ── 숨은 명소: 맨 위 가로 띠 하나(이름·소개 왼쪽, 숫자 오른쪽) + 아래 작은 카드 한 줄 ──
    작은 카드는 개수만큼 칸을 나눠 써서 1~4개 어느 날도 빈 칸이 없음 */
 .bento { display: flex; flex-direction: column; gap: 16px; }
-.bento-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+/* 넓은 화면은 최대 네 칸 (자동으로 나누면 1440에서 5 + 3이 되어 빈 칸이 생겼음, 2026-12-23) */
+.bento-cards { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1000px) {
+  .bento-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) { .bento-cards { grid-template-columns: 1fr; } }
 .feature {
   border-radius: var(--radius); padding: 26px 32px; background: var(--hull); color: var(--paper); text-decoration: none;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top top" "name facts"; align-items: end; gap: 14px 48px;
@@ -453,7 +467,7 @@ html:not(.motion) .hot-bar::after { transform: none; }
 .detail-head { padding: 84px var(--pad) 48px; display: flex; flex-direction: column; gap: 22px; }
 .detail-head #sea { --horizon: 0.2; }
 /* 덮개는 글자가 읽히는 만큼만. 예전 남색 판처럼 보이지 않게 하늘 쪽은 거의 비움 */
-.detail-head .scene-sea::after, .summary-head .scene-sea::after { background: linear-gradient(180deg, rgba(14, 23, 38, 0.36) 0%, rgba(14, 23, 38, 0.1) 45%, rgba(14, 23, 38, 0.3) 100%); }
+.detail-head .scene-sea::after, .summary-head .scene-sea::after { background: linear-gradient(180deg, rgba(14, 23, 38, 0.4) 0%, rgba(14, 23, 38, 0.3) 45%, rgba(14, 23, 38, 0.46) 100%); }
 .back { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; color: var(--paper); text-decoration: none; font-weight: 700; }
 .back:hover { color: var(--paper); text-decoration: underline; }
 .detail-name { margin: 0 0 0 -0.04em; font-family: var(--display); font-weight: 400; font-size: clamp(48px, 7vw, 88px); line-height: 0.95; text-wrap: balance; text-shadow: 0 2px 24px rgba(8, 20, 60, 0.35); }
@@ -473,7 +487,7 @@ html:not(.motion) .hot-bar::after { transform: none; }
 .dstat .num { font-size: 44px; text-shadow: 0 1px 14px rgba(8, 20, 60, 0.45); }
 .dstat-word { font-size: 20px; font-weight: 800; line-height: 1.3; }
 .dstat-unit { font-size: 15px; font-weight: 700; margin-left: -6px; }
-.dstat-note { flex-basis: 100%; font-size: 14px; color: var(--on-sea); }
+.dstat-note { flex-basis: 100%; text-wrap: balance; font-size: 14px; color: var(--on-sea); }
 @media (min-width: 900px) {
   #detail-head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: end; }
 }

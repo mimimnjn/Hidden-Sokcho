@@ -101,7 +101,7 @@ const isPopular = (item) => item.buzz >= VIRAL || item.pop.percentile >= POPULAR
 // 화면에서 쓰는 곳은 모두 날짜를 넘긴다 (recommend, 상세). 이 한 곳에서 막아야 모든 화면이 같이 맞는다
 // 티맵 목적지 데이터(tmapName)가 없는 곳은 "적게 찾는다"는 근거가 없으니 숨은 명소로 부르지 않음 (데이터 정직성, AGENTS.md 7)
 function isGem(place, date) {
-  const base = Boolean(place.official) && !place.famous && Boolean(place.tmapName) && popularity(place).percentile < POPULAR_MID && !isViral(place);
+  const base = Boolean(place.official) && !place.famous && Boolean(CROWD_DATA.popularity[place.tmapName]) && popularity(place).percentile < POPULAR_MID && !isViral(place);
   return base && !(date && crowdLevel(place, date).level === 3);
 }
 
